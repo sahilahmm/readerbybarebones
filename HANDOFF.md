@@ -118,3 +118,4 @@ Back-button fix: PDF.js 6 removed `PDFDocumentProxy.destroy()`; `closePdf()` in 
 
 ## 1.9.2.1
 CSP: removed `unsafe-inline` from script-src (no inline scripts exist; style-src keeps it for inline style attributes). `readEpub` has a 120 MB unzip budget and 150k-block cap. Verified IndexedDB delete removes meta+blob (t63). Storage "Data" on a phone is mostly WebView leftovers (compiled wasm, IDB files not compacted), not leaked files.
+Text selection: `*` is `user-select:none` (+ no touch-callout); re-enabled for inputs, `.textview` and `.page .sl`.

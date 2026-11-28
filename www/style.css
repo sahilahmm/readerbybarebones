@@ -46,7 +46,9 @@
   }
 }
 
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* buttons, titles and labels are never selected; only things you read or type can be */
+input, textarea, .textview, .textview *, .page .sl { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 
 html, body {
   margin: 0;
