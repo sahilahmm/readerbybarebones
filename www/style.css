@@ -1,4 +1,4 @@
-/* Reader: two colors only, Creamy Latte + Mocha Bean, blue accent in light mode,
+/* Reader: two colors only, Creamy Latte + Mocha Bean, chocolate-brown accent in light mode,
    true black + cream in dark mode.
    Corners are concentric: an inner radius is always (outer radius - the padding between them). */
 
@@ -9,7 +9,7 @@
   --soft: #E9DDCA;
   --soft2: #E2D4C1;
   --line: #D5C4B0;
-  --accent: #2D5BD0;
+  --accent: #5A301A;
   --on-accent: #F3E9D7;
   --seg: rgba(243, 233, 215, 0.16);
   --pill-bg: #7A553A;
