@@ -115,3 +115,6 @@ Read aloud (added to 1.9.1.9): `www/read.js` `createReader()` speaks book blocks
 
 ## 1.9.2
 Back-button fix: PDF.js 6 removed `PDFDocumentProxy.destroy()`; `closePdf()` in app.js now uses `loadingTask.destroy()` (also in export.js `textOfBlob`). `goHome()` uses try/finally so showHome always runs. Lesson: after bumping pdfjs-dist, test close/back for every document kind (scratchpad t60/t61 style: Capacitor App mock, call the backButton listener). Unused-function and CSS scan: clean.
+
+## 1.9.2.1
+CSP: removed `unsafe-inline` from script-src (no inline scripts exist; style-src keeps it for inline style attributes). `readEpub` has a 120 MB unzip budget and 150k-block cap. Verified IndexedDB delete removes meta+blob (t63). Storage "Data" on a phone is mostly WebView leftovers (compiled wasm, IDB files not compacted), not leaked files.

@@ -1,3 +1,7 @@
+## 1.9.2.1
+- Tightened security: the app no longer allows inline scripts at all (it never needed them), and an EPUB can no longer unpack more than about 120 MB in total, so a damaged or hostile book can't freeze or crash the phone.
+- Checked that removing a file really deletes its saved copy, and that the scanner's page finder and text reading still work with the stricter rules.
+
 ## 1.9.2
 - Fixed the back button: the on-screen back and Android's back button did nothing after the 1.9.1.9 PDF.js security update, because closing a document crashed halfway. Closing now works with the new PDF.js, and going back always returns home even if something goes wrong while closing.
 - Checked opening and going back for PDFs, book pages, EPUB, Word, slides, text and password-protected PDFs. Also checked closing the password box with back, and exiting from the home screen.

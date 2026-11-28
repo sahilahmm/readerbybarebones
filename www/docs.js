@@ -689,12 +689,15 @@ export async function readEpub(blob) {
   const urls = [];
   const blocks = [];
   let images = 0;
+  let budget = 120 * 1024 * 1024; // everything unzipped from one book: a damaged or hostile file can't swallow the phone
   const MIME_IMG = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
 
   for (const [n, item] of order.slice(0, 600).entries()) {
     const path = joinPath(base, unesc(item.href.split("#")[0]));
-    const bytes = zip.has(path) ? await zip.get(path, MAX_XML) : null;
+    const bytes = zip.has(path) ? await zip.get(path, Math.min(MAX_XML, budget)) : null;
     if (!bytes) continue;
+    budget -= bytes.length;
+    if (blocks.length > 150000) break;
     const dir = dirOf(path);
     const doc = parseMarkup(dec.decode(bytes));
     const body = doc.body || doc.documentElement;
@@ -786,6 +789,11 @@ export async function readEpub(blob) {
     for (const r of b.runs) {
       if (!r.img) continue;
       if (!cache.has(r.img)) {
+        if (budget < 0 || zip.size(r.img) > budget) {
+          r.img = "";
+          continue;
+        }
+        budget -= zip.size(r.img);
         const u = URL.createObjectURL(new Blob([await zip.get(r.img, 8 * 1024 * 1024)], { type: MIME_IMG[r.img.split(".").pop().toLowerCase()] }));
         urls.push(u);
         cache.set(r.img, u);
