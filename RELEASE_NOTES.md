@@ -1,3 +1,6 @@
+## 1.9.2.2
+- New light-mode accent: chocolate brown instead of dark blue (selection, progress bars, the selection bar, links and the chosen setting). Dark mode is unchanged.
+
 ## 1.9.2.1
 - Tightened security: the app no longer allows inline scripts at all (it never needed them), and an EPUB can no longer unpack more than about 120 MB in total, so a damaged or hostile book can't freeze or crash the phone.
 - Buttons, titles and labels (Clear, Open Document, the toolbar) can no longer be selected, so long-pressing them no longer shows the Copy / Translate menu. Text you read (Word, text, books, PDF text) and the boxes you type in can still be selected.
