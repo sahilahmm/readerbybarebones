@@ -1125,7 +1125,7 @@ async function showPdf(gen, id, name, blob, meta) {
   };
   const pdf = await task.promise;
   if (gen !== state.gen) {
-    pdf.destroy();
+    closePdf(pdf);
     return false;
   }
 
@@ -1285,12 +1285,21 @@ async function showTextDoc(gen, kind, id, name, blob, meta) {
   return true;
 }
 
+// PDF.js 6 closes a document through its loading task; the slide deck stand-in has its own destroy()
+function closePdf(pdf) {
+  try {
+    if (pdf) (pdf.loadingTask || pdf).destroy();
+  } catch {
+    /* already closed */
+  }
+}
+
 function closeDocument() {
   if (state.open) saveProgress(true);
   state.gen++;
   state.queue = [];
   for (const p of state.pages) if (p.task) p.task.cancel();
-  if (state.pdf) state.pdf.destroy();
+  closePdf(state.pdf);
   state.pdf = null;
   state.deck = null;
   state.pages = [];
@@ -1317,8 +1326,11 @@ function closeDocument() {
 }
 
 function goHome() {
-  closeDocument();
-  showHome();
+  try {
+    closeDocument();
+  } finally {
+    showHome(); // going back must always work, whatever the document was doing
+  }
 }
 els.backBtn.addEventListener("click", goHome);
 

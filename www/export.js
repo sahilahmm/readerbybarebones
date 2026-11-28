@@ -21,7 +21,7 @@ export async function textOfBlob(pdfjsLib, blob) {
   try {
     return await extractText(pdf);
   } finally {
-    pdf.destroy();
+    (pdf.loadingTask || pdf).destroy();
   }
 }
 

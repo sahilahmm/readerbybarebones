@@ -1,3 +1,8 @@
+## 1.9.2
+- Fixed the back button: the on-screen back and Android's back button did nothing after the 1.9.1.9 PDF.js security update, because closing a document crashed halfway. Closing now works with the new PDF.js, and going back always returns home even if something goes wrong while closing.
+- Checked opening and going back for PDFs, book pages, EPUB, Word, slides, text and password-protected PDFs. Also checked closing the password box with back, and exiting from the home screen.
+- Code check: no unused functions or styles remain.
+
 ## 1.9.1.9
 - One swipe now turns exactly one page. Page turning is a single smooth ease: your finger drags the page, and on release it slides to the next page or back.
 - Opens EPUB books as real pages (chapters, headings, bold and italic, lists, pictures, Bangla). Swipe to turn a page, or tap the left or right edge. The − and + buttons change the text size and the pages flow again. It remembers your page. Use "Open with Reader" on an .epub or pick one from Open.
