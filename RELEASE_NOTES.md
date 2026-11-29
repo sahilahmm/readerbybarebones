@@ -2,6 +2,7 @@
 - Smoother motion everywhere: one soft, decelerating curve is used for every transition (screens opening and closing, cards, the bottom pill, the toolbar, page turns), with slightly longer, calmer timings.
 - Buttons and cards now sink a little under your finger and spring back.
 - Opening a document or returning home fades and rises in instead of cutting.
+- The processing bar now follows the page count instead of the work inside a page: it starts a quarter full, and every finished page adds an equal step, so the more pages you scan, the smaller each step.
 - Page turns glide to a softer stop, and haptics are spaced a little wider so quick actions feel clean rather than buzzy.
 
 ## 1.9.2.2

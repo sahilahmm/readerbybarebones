@@ -319,7 +319,9 @@ export function createScanner({ openBlob, toast, buzz, loadExport, store, setMod
     buzz("ok");
     const n = pages.length;
     say("Processing…");
-    ring(0);
+    // the fill follows the page count, not the work inside a page: it starts a quarter full, then each finished page adds an equal step
+    const at = (done) => 0.25 + 0.75 * (done / n);
+    ring(at(0));
     await frame();
     const d = new Date();
     const pad = (x) => String(x).padStart(2, "0");
@@ -340,14 +342,13 @@ export function createScanner({ openBlob, toast, buzz, loadExport, store, setMod
         const p = pages[i];
         await p.ready;
         const src = await decode(p.src);
-        const base = i / n, share = 1 / n;
         say(`Page ${i + 1} of ${n}…`);
-        ring(base);
+        ring(at(i));
         await frame();
         let r = null, big = null;
         if (ocrMod) {
           big = enhance(warp(src, p.corners, 2600), look());
-          r = await ocrMod.readPage(big, (f) => ring(base + share * (0.1 + 0.8 * f)));
+          r = await ocrMod.readPage(big);
           texts.push(r);
         }
         if (kind !== "word" || !ocrMod) {
@@ -355,7 +356,7 @@ export function createScanner({ openBlob, toast, buzz, loadExport, store, setMod
           const k = r ? cv.width / big.width : 1;
           imgs.push({ jpeg: await toJpeg(cv, 0.85), w: cv.width, h: cv.height, words: r && r.words.map((w) => ({ t: w.t, x0: w.x0 * k, y0: w.y0 * k, x1: w.x1 * k, y1: w.y1 * k })) });
         }
-        ring(base + share);
+        ring(at(i + 1));
       }
       if (ocrMod) await ocrMod.stopOcr();
       say("Saving…");
