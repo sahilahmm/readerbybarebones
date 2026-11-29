@@ -1,3 +1,9 @@
+## 1.9.2.3
+- Smoother motion everywhere: one soft, decelerating curve is used for every transition (screens opening and closing, cards, the bottom pill, the toolbar, page turns), with slightly longer, calmer timings.
+- Buttons and cards now sink a little under your finger and spring back.
+- Opening a document or returning home fades and rises in instead of cutting.
+- Page turns glide to a softer stop, and haptics are spaced a little wider so quick actions feel clean rather than buzzy.
+
 ## 1.9.2.2
 - New light-mode accent: chocolate brown instead of dark blue (selection, progress bars, the selection bar, links and the chosen setting). Dark mode is unchanged.
 

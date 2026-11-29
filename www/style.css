@@ -16,6 +16,10 @@
   --pill-ink: #F3E9D7;
   color-scheme: light;
 
+  /* motion: one calm, decelerating curve for everything, so the app moves as one piece */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-io: cubic-bezier(0.65, 0, 0.35, 1);
+
   --top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
@@ -45,6 +49,13 @@
     --pill-ink: #000000;
   }
 }
+
+/* a soft press: controls sink a little under the finger and spring back */
+.seg > button, .icon, .chip { transition: transform 0.28s var(--ease), background 0.3s var(--ease), filter 0.3s var(--ease), opacity 0.3s var(--ease); }
+.seg > button:active, .icon:active, .chip:active { transform: scale(0.95); transition-duration: 0.12s; }
+.card:active { transform: scale(0.99); }
+@keyframes appear { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: none; } }
+#reader:not([hidden]), #home:not([hidden]) { animation: appear 0.42s var(--ease) backwards; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* buttons, titles and labels are never selected; only things you read or type can be */
@@ -95,7 +106,7 @@ button { font: inherit; color: inherit; }
   align-items: center;
   justify-content: center;
   text-align: center;
-  animation: rise 0.5s ease both;
+  animation: rise 0.65s var(--ease) backwards;
 }
 .hero[hidden] { display: none; }
 .logo { margin: 0 0 22px; }
@@ -141,7 +152,7 @@ button { font: inherit; color: inherit; }
   align-items: center;
   gap: 8px;
   margin: 0 0 12px;
-  animation: rise 0.35s ease both;
+  animation: rise 0.5s var(--ease) backwards;
 }
 
 .list {
@@ -166,7 +177,7 @@ button { font: inherit; color: inherit; }
   opacity: 0.7;
 }
 .view-label[hidden] { display: none; }
-.shelf.leaving { opacity: 0; transform: translateY(10px); transition: opacity 0.14s ease, transform 0.14s ease; }
+.shelf.leaving { opacity: 0; transform: translateY(10px); transition: opacity 0.22s var(--ease), transform 0.22s var(--ease); }
 .group-head {
   flex: none;
   margin: 8px 0 -4px 8px;
@@ -184,8 +195,8 @@ button { font: inherit; color: inherit; }
   border: 2px solid transparent;
   border-radius: var(--card-r);
   background: var(--soft);
-  animation: rise 0.35s ease both;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  animation: rise 0.5s var(--ease) backwards;
+  transition: border-color 0.3s var(--ease), background 0.3s var(--ease), transform 0.28s var(--ease);
   -webkit-touch-callout: none;
   user-select: none;
 }
@@ -284,7 +295,7 @@ button { font: inherit; color: inherit; }
   height: 22px;
   border: 2px solid var(--line);
   border-radius: 50%;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: background 0.3s var(--ease), border-color 0.3s var(--ease);
 }
 .dot .ic {
   position: absolute;
@@ -293,7 +304,7 @@ button { font: inherit; color: inherit; }
   stroke-width: 3;
   color: var(--on-accent);
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.3s var(--ease);
 }
 .card.sel .dot::before { background: var(--accent); border-color: var(--accent); }
 .card.sel .dot .ic { opacity: 1; }
@@ -305,7 +316,7 @@ button { font: inherit; color: inherit; }
 }
 
 @keyframes rise {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
 
@@ -335,14 +346,14 @@ button { font: inherit; color: inherit; }
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition: flex-grow 0.42s cubic-bezier(0.3, 0.8, 0.2, 1), opacity 0.2s ease, visibility 0s 0.42s;
+  transition: flex-grow 0.5s var(--ease), opacity 0.3s var(--ease), visibility 0s 0.5s;
 }
 .seg.on {
   flex-grow: 1;
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition: flex-grow 0.42s cubic-bezier(0.3, 0.8, 0.2, 1), opacity 0.3s ease 0.1s, visibility 0s;
+  transition: flex-grow 0.5s var(--ease), opacity 0.4s var(--ease) 0.1s, visibility 0s;
 }
 .seg[data-s="add"].on, .seg[data-s="open"].on { flex-grow: 3; }
 .seg[data-s="msg"].on, .seg[data-s="pw"].on { flex-grow: 5; }
@@ -405,7 +416,7 @@ button { font: inherit; color: inherit; }
   border-radius: 28px;
   background: var(--bg);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-  transition: transform 0.25s ease;
+  transition: transform 0.32s var(--ease);
 }
 .bar-title {
   flex: 1;
@@ -534,7 +545,7 @@ button { font: inherit; color: inherit; }
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   transform: translateX(-50%);
-  transition: opacity 0.2s ease, bottom 0.25s ease;
+  transition: opacity 0.3s var(--ease), bottom 0.35s var(--ease);
 }
 
 /* ---------- Go to page, loading, toast ---------- */
@@ -612,7 +623,7 @@ button { font: inherit; color: inherit; }
 .set .ic { width: 22px; height: 22px; }
 .menu { position: fixed; z-index: 12; top: calc(var(--top) + 60px); right: 12px; display: flex; flex-direction: column; gap: 10px; }
 .menu[hidden] { display: none; }
-.opt { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--soft); border: 1px solid var(--line); color: var(--ink); opacity: 0.75; animation: rise 0.2s ease both; }
+.opt { width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--soft); border: 1px solid var(--line); color: var(--ink); opacity: 0.75; animation: rise 0.4s var(--ease) both; }
 .opt:nth-child(2) { animation-delay: 0.05s; }
 .opt:nth-child(3) { animation-delay: 0.1s; }
 .opt .ic { width: 22px; height: 22px; }
@@ -620,8 +631,8 @@ button { font: inherit; color: inherit; }
 .opt .slash { stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
 .opt[aria-checked="true"] .slash { display: none; }
 #home { touch-action: pan-y; }
-.shelf.out-left { opacity: 0; transform: translateX(-36px); transition: opacity 0.16s ease, transform 0.16s ease; }
-.shelf.out-right { opacity: 0; transform: translateX(36px); transition: opacity 0.16s ease, transform 0.16s ease; }
+.shelf.out-left { opacity: 0; transform: translateX(-36px); transition: opacity 0.24s var(--ease), transform 0.24s var(--ease); }
+.shelf.out-right { opacity: 0; transform: translateX(36px); transition: opacity 0.24s var(--ease), transform 0.24s var(--ease); }
 
 /* ---------- Scanner (1.5.1): lives inside the pill ---------- */
 .seg[data-s="sthumbs"].on { flex-grow: 5; }
@@ -648,7 +659,7 @@ button { font: inherit; color: inherit; }
 
 /* progress while a scan is processed: a lighter fill grows across the pill */
 @property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
-.dock::before { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: 0; transition: --p 0.35s ease-out, opacity 0.2s; background: linear-gradient(90deg, rgba(255, 255, 255, 0.28) calc(var(--p) * 1%), transparent calc(var(--p) * 1%)); }
+.dock::before { content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit; pointer-events: none; opacity: 0; transition: --p 0.4s var(--ease), opacity 0.3s var(--ease); background: linear-gradient(90deg, rgba(255, 255, 255, 0.28) calc(var(--p) * 1%), transparent calc(var(--p) * 1%)); }
 .dock.busy::before { opacity: 1; }
 .thumbs .t.warn::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 9px; height: 9px; border-radius: 50%; background: #e0a030; }
 
@@ -661,7 +672,7 @@ button { font: inherit; color: inherit; }
 .booking .scroller { visibility: hidden; }
 .booking:not(.as-text) #zoomOut, .booking:not(.as-text) #zoomIn { display: none; }
 .as-text .bookview { visibility: hidden; }
-.rbook { z-index: 6; background: var(--soft); color: var(--ink); transition: opacity 0.2s, transform 0.2s; }
+.rbook { z-index: 6; background: var(--soft); color: var(--ink); transition: opacity 0.3s var(--ease), transform 0.3s var(--ease); }
 .rbook[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .chrome-hidden .rbook, .as-text .rbook { opacity: 0; pointer-events: none; transform: scale(0.9); }
 .bp .page { transition: none; }

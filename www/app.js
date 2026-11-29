@@ -184,7 +184,7 @@ const withExt = (name, kind) => (/\.[A-Za-z0-9]{1,5}$/.test(name) ? name : name 
 // Uses Capacitor's Haptics plugin (Android and iOS), else the browser's vibrate.
 const FEEL = {
   tap: [["i", "LIGHT"]], // buttons, cards
-  soft: [["i", "LIGHT"], 28, ["i", "LIGHT"]], // opening the page jump
+  soft: [["i", "LIGHT"], 40, ["i", "LIGHT"]], // opening the page jump
   medium: [["i", "MEDIUM"]], // theme and night toggles
   heavy: [["i", "HEAVY"]],
   select: [["s"]], // ticking through a selection, zoom steps
@@ -193,12 +193,12 @@ const FEEL = {
   ok: [["n", "SUCCESS"]], // done
   warn: [["n", "WARNING"]], // confirm a removal
 };
-const FALLBACK = { tap: [8], soft: [8, 30, 8], medium: [14], heavy: [24], select: [5], tick: [4], double: [14, 40, 8], ok: [10, 40, 16], warn: [18, 50, 18] };
+const FALLBACK = { tap: [8], soft: [8, 40, 8], medium: [14], heavy: [24], select: [5], tick: [4], double: [14, 40, 8], ok: [10, 40, 16], warn: [18, 50, 18] };
 let lastBuzz = 0;
 function buzz(kind = "tap") {
   if (store("reader.haptics") === "off") return;
   const now = Date.now();
-  if (now - lastBuzz < (kind === "tick" ? 90 : 35)) return;
+  if (now - lastBuzz < (kind === "tick" ? 110 : 45)) return;
   lastBuzz = now;
   try {
     const h = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;

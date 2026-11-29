@@ -122,3 +122,6 @@ Text selection: `*` is `user-select:none` (+ no touch-callout); re-enabled for i
 
 ## 1.9.2.2
 Light accent is chocolate brown `#5A301A` (was blue `#2D5BD0`), one variable in style.css. Tested first as a branch build (test-chocolate).
+
+## 1.9.2.3
+Motion tokens `--ease` / `--ease-io` in :root; press feedback (`.seg > button`, `.icon`, `.chip` scale .95; `.card:active` .99); `appear` animation on #reader/#home; rise animations use fill-mode `backwards` (so :active transforms work); glides are 320 ms easeOutQuart; haptic cooldowns 110/45 ms. The curvy-R icon idea was tried and dropped at the user's request.

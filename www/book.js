@@ -151,11 +151,11 @@ export function createBook({ host, count, draw, release, onPage, onTap }) {
 
   // one plain slide: a single ease-out from where the page is to the page it should rest on
   let gl = 0;
-  function glide(to, ms = 260) {
+  function glide(to, ms = 320) {
     cancelAnimationFrame(gl);
     const from = host.scrollLeft, t0 = performance.now();
         const step = (now) => {
-      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3); // ease out
+      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 4); // soft landing
       host.scrollLeft = from + (to - from) * e;
       if (k < 1 && !dead) gl = requestAnimationFrame(step);
       else {

@@ -27,12 +27,12 @@ export function createPages({ host, fill, start = 0, onPage, onTap }) {
   };
   const announce = () => onPage(cur, n);
 
-  function glide(to, ms = 260) {
+  function glide(to, ms = 320) {
     cancelAnimationFrame(gl);
     const from = x, t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / ms);
-      set(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+      set(from + (to - from) * (1 - Math.pow(1 - k, 4)));
       if (k < 1 && !dead) gl = requestAnimationFrame(step);
       else gl = 0;
     };
