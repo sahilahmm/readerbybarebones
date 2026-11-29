@@ -21,7 +21,7 @@
     "@capacitor/ios": "^8.6.2",
     "@capacitor/share": "^8.0.3",
     "onnxruntime-web": "1.22.0",
-    "pdfjs-dist": "6.2.108"
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",
