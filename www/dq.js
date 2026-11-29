@@ -1,6 +1,6 @@
 // Page finder: a small neural network (DocQuadNet, Apache-2.0) that points at the four corners of a page.
 // It runs offline in the WebView. If it can't load, the plain image methods in scan.js carry on alone.
-import { detectCorners } from "./scan.js";
+import { detectCorners, refineQuad } from "./scan.js";
 
 const S = 256; // the network looks at a 256 x 256 picture
 let loading = null;
@@ -84,39 +84,71 @@ async function pass({ ort, session }, src, deg) {
   return { quad: order(pts), conf };
 }
 
-async function neural(src) {
-  const m = await load();
-  let best = null;
+const okShape = (q) => {
+  const a = area(q);
+  return a > 0.12 && a < 1.02 && convex(q) && plausible(q);
+};
+// a candidate outline counts as sure when all four sides sit on a strong, mostly unbroken edge
+const isSure = (r) => r.support >= 0.75 && r.weakest >= 0.8;
+
+// -> four corners (0..1, top-left first); `.sure` is false when the person should confirm them.
+// Plan: the quick image method first; its outline is snapped onto the real page edges and checked by how strong those
+// edges are. Only when that is not convincing does the network (a few tilted tries at most) give other outlines to
+// snap and compare. `dbg`, when given, collects what was tried.
+export async function findPage(src, dbg) {
+  const cands = [];
+  const t0 = performance.now();
+  const add = (quad, tag, conf = 0) => {
+    let r = null;
+    try {
+      r = refineQuad(src, quad);
+    } catch {
+      r = null;
+    }
+    let c = null;
+    if (r && okShape(r.quad)) {
+      c = { quad: r.quad, score: r.support * (0.5 + 0.5 * r.weakest), sure: isSure(r), tag, conf, support: r.support, weakest: r.weakest };
+      // the network was confident about this outline, so a weaker edge check still counts
+      if (conf >= 0.6 && r.support >= 0.45) c.sure = true;
+      c.score += conf >= 0.6 ? 0.25 : 0.5 * conf; // what the network itself believed breaks ties where the edges are faint
+    } else if (conf >= 0.6 && okShape(quad)) {
+      c = { quad, score: conf * 0.5, sure: true, tag, conf, support: 0, weakest: 0 };
+    }
+    if (c) cands.push(c);
+    if (dbg) (dbg.steps ||= []).push({ tag, conf, ms: Math.round(performance.now() - t0), support: r && +r.support.toFixed(2), weakest: r && +r.weakest.toFixed(2), sure: !!(c && c.sure) });
+    return c;
+  };
+  const done = () => {
+    const best = cands.reduce((a, c) => (!a || c.score > a.score ? c : a), null);
+    const out = best ? best.quad : [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]];
+    out.sure = !!best && best.sure;
+    if (dbg) dbg.ms = Math.round(performance.now() - t0);
+    return out;
+  };
+
+  const plain = detectCorners(src);
+  const p = add(plain, "plain");
+  if (p && p.sure && plain.sure) return done();
+  if (!p) cands.push({ quad: plain, score: 0, sure: false, tag: "plain-raw" });
+
+  let m = null;
+  try {
+    m = await load();
+  } catch {
+    return done(); // model not available: image methods only
+  }
   for (const deg of [0, 25, -25, 45, -45]) {
     if (deg) await new Promise((r) => setTimeout(r, 16)); // let the screen breathe between tries
-    const r = await pass(m, src, deg);
-    if (!best || r.conf > best.conf) best = r;
-    if (best.conf >= 0.6) break; // tilted pages get extra tries, upright ones stop at once
+    let r;
+    try {
+      r = await pass(m, src, deg);
+    } catch {
+      break;
+    }
+    const c = add(r.quad, "nn" + deg, r.conf);
+    if (c && c.sure) break;
+    // nothing promising after three tries: stop wasting time, the person will place the corners
+    if (deg === -25 && !cands.some((q) => q.score > 0.5)) break;
   }
-  return best;
-}
-
-const far = (a, b) => Math.max(...a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1])));
-
-// -> four corners (0..1, top-left first); `.sure` is false when the person should confirm them
-export async function findPage(src) {
-  const plain = detectCorners(src);
-  let nn = null;
-  try {
-    nn = await neural(src);
-    const a = area(nn.quad);
-    if (!(a > 0.12 && a < 1.02 && convex(nn.quad) && plausible(nn.quad))) nn = null;
-  } catch {
-    nn = null; // model not available: image methods only
-  }
-  if (nn && nn.conf >= 0.6) {
-    nn.quad.sure = true;
-    return nn.quad;
-  }
-  if (plain.sure) return plain;
-  if (nn && nn.conf >= 0.08) {
-    nn.quad.sure = false;
-    return nn.quad;
-  }
-  return plain;
+  return done();
 }

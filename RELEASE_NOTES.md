@@ -1,3 +1,9 @@
+## 1.9.2.4
+- Fixed the scanner cutting into pages and straightening them wrongly, most of all on open books and tilted photos. The old finder could place a corner far inside the page. Each side of the outline is now snapped onto the real page edge (a straight-line fit on the strongest edge), so a wrong corner is pulled back to the true one, and a side is never left cutting through the writing if a clear edge sits just outside it.
+- The scan is straightened using the real shape of the page in perspective (a page photographed at an angle no longer comes out stretched or squashed).
+- The trim is now even on every side instead of pulling the corners toward the middle, so tilted pages are not cut more on one side.
+- Much faster: pages on a plain background are found in about a tenth of a second (the slower neural finder only runs when the quick one isn't convincing, with at most a few tries instead of five every time). Saving no longer cleans the page twice.
+
 ## 1.9.2.3
 - Smoother motion everywhere: one soft, decelerating curve is used for every transition (screens opening and closing, cards, the bottom pill, the toolbar, page turns), with slightly longer, calmer timings.
 - Buttons and cards now sink a little under your finger and spring back.

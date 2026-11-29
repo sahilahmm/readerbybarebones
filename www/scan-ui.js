@@ -1,13 +1,24 @@
 // The scanner, built into the bottom pill: tap Scan, the phone's own camera takes the photo, Reader straightens and cleans it.
 import { findPage } from "./dq.js";
-import { warp, enhance, toJpeg, makePdf } from "./scan.js";
+import { warp, enhance, toJpeg, makePdf, trimQuad } from "./scan.js";
 
 const LONG = 450; // ms held still on a thumbnail to adjust its corners
 
 const $ = (id) => document.getElementById(id);
 const MAX_PAGES = 30;
 const SAVE_PX = 1800;
-const TRIM = 0.035; // how far the auto-crop is pulled in from the detected page edge
+function shrink(c, px) {
+  const k = px / Math.max(c.width, c.height);
+  if (k >= 1) return c;
+  const o = document.createElement("canvas");
+  o.width = Math.round(c.width * k);
+  o.height = Math.round(c.height * k);
+  const x = o.getContext("2d");
+  x.imageSmoothingQuality = "high";
+  x.drawImage(c, 0, 0, o.width, o.height);
+  return o;
+}
+const TRIM = 0.012; // the auto-crop is pulled in this far (a share of the page's size) from the detected page edge, evenly on every side
 const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)));
 
 export function createScanner({ openBlob, toast, buzz, loadExport, store, setMode, defaultMode, say }) {
@@ -143,13 +154,6 @@ export function createScanner({ openBlob, toast, buzz, loadExport, store, setMod
     if (p.url) URL.revokeObjectURL(p.url);
     p.url = URL.createObjectURL(await blobOf(th, 0.8));
   }
-  // trim the page's outline in a little, so the edge of the table or the page's shadow stays out
-  const tighten = (q) => {
-    const cx = q.reduce((t, c) => t + c[0], 0) / 4, cy = q.reduce((t, c) => t + c[1], 0) / 4;
-    const o = q.map(([x, y]) => [x + (cx - x) * TRIM, y + (cy - y) * TRIM]);
-    o.sure = q.sure;
-    return o;
-  };
   // progress is a lighter fill that grows across the pill itself
   const dock = $("dock");
   function ring(f) {
@@ -177,9 +181,10 @@ export function createScanner({ openBlob, toast, buzz, loadExport, store, setMod
       let sure = true;
       await frame();
       try {
-        const c = await findPage(src || (await decode(p.src)));
+        const img = src || (await decode(p.src));
+        const c = await findPage(img);
         sure = c.sure;
-        p.corners = tighten(c);
+        p.corners = trimQuad(img, c, TRIM);
       } catch {
         p.corners = [[0.04, 0.04], [0.96, 0.04], [0.96, 0.96], [0.04, 0.96]];
         sure = false;
@@ -352,7 +357,8 @@ export function createScanner({ openBlob, toast, buzz, loadExport, store, setMod
           texts.push(r);
         }
         if (kind !== "word" || !ocrMod) {
-          const cv = enhance(warp(src, p.corners, SAVE_PX), look());
+          // the page already cleaned up for reading is shrunk for the file, rather than warped and cleaned again
+          const cv = big ? shrink(big, SAVE_PX) : enhance(warp(src, p.corners, SAVE_PX), look());
           const k = r ? cv.width / big.width : 1;
           imgs.push({ jpeg: await toJpeg(cv, 0.85), w: cv.width, h: cv.height, words: r && r.words.map((w) => ({ t: w.t, x0: w.x0 * k, y0: w.y0 * k, x1: w.x1 * k, y1: w.y1 * k })) });
         }

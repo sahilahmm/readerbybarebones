@@ -1,6 +1,8 @@
 // Document scanner engine (lazy-loaded with the scanner screen). Everything runs on the phone:
 // find the page in a photo, straighten it, clean it up, and write a PDF. No libraries, no network.
 
+import { snapQuad, insetQuad, pageAspect } from "./geom.js";
+
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
 /* ---------- finding the page ---------- */
@@ -51,6 +53,35 @@ export function detectCorners(source) {
   const out = pick ? pick.quad.map(([x, y]) => [x / w, y / h]) : [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]];
   out.sure = !!pick && pick.sup >= 0.5;
   return out;
+}
+
+// Snap a rough outline (fractions of the photo) onto the real page edges. Returns { quad, hits, support, weakest } or null.
+export function refineQuad(source, quad) {
+  const sw = source.videoWidth || source.naturalWidth || source.width;
+  const sh = source.videoHeight || source.naturalHeight || source.height;
+  const scale = Math.min(1, 420 / Math.max(sw, sh));
+  const w = Math.max(8, Math.round(sw * scale)), h = Math.max(8, Math.round(sh * scale));
+  const cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  const gray = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) gray[i] = data[i * 4] * 0.299 + data[i * 4 + 1] * 0.587 + data[i * 4 + 2] * 0.114;
+  const r = snapQuad(boxBlur(gray, w, h, 1), w, h, quad.map(([x, y]) => [x * w, y * h]));
+  return r && { ...r, quad: r.quad.map(([x, y]) => [x / w, y / h]) };
+}
+
+// Trim the outline evenly (fractions in and out); `frac` is the trim as a share of the page's size.
+export function trimQuad(source, quad, frac) {
+  const sw = source.videoWidth || source.naturalWidth || source.width;
+  const sh = source.videoHeight || source.naturalHeight || source.height;
+  const P = quad.map(([x, y]) => [x * sw, y * sh]);
+  const d = frac * Math.sqrt(quadArea(P));
+  const o = insetQuad(P, d).map(([x, y]) => [x / sw, y / sh]);
+  o.sure = quad.sure;
+  return o;
 }
 
 // How strongly the backdrop-gap map changes across the sides of a candidate quad (a real page edge is sharp).
@@ -332,6 +363,13 @@ export function warp(source, corners, maxSide = 2000) {
   const P = corners.map(([x, y]) => [x * iw, y * ih]);
   const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   let ow = Math.max(d(P[0], P[1]), d(P[3], P[2])), oh = Math.max(d(P[0], P[3]), d(P[1], P[2]));
+  // seen at an angle, the sides of a page shrink unevenly: the real shape comes from the perspective itself
+  const asp = pageAspect(P, iw, ih), flat = ow / oh;
+  if (asp && asp > flat * 0.6 && asp < flat * 1.6) {
+    const a = Math.sqrt(ow * oh);
+    ow = a * Math.sqrt(asp);
+    oh = a / Math.sqrt(asp);
+  }
   const sc = Math.min(1, maxSide / Math.max(ow, oh));
   ow = Math.max(16, Math.round(ow * sc));
   oh = Math.max(16, Math.round(oh * sc));
