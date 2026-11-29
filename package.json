@@ -24,7 +24,7 @@
     "pdfjs-dist": "6.2.108"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.2",
+    "@capacitor/cli": "^8.6.3",
     "esbuild": "^0.25.12"
   }
 }
