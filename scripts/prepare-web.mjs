@@ -1,7 +1,6 @@
 // Copies PDF.js (legacy build, works on older Android WebViews) into www/lib
 // so the app works fully offline. Run before `cap sync`.
 import { cpSync, mkdirSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,20 +28,6 @@ for (const dir of ["standard_fonts", "iccs", "wasm"]) {
   if (existsSync(join(pdfjs, dir))) cpSync(join(pdfjs, dir), join(out, dir), { recursive: true, filter: (src) => !skip.test(src) });
 }
 
-// Text recognition (OCR) for the scanner: the engine, one WebAssembly core, and English + Bangla language data. All offline.
-{
-  const nm = join(root, "node_modules");
-  const ocr = join(out, "ocr");
-  mkdirSync(join(ocr, "core"), { recursive: true });
-  mkdirSync(join(ocr, "lang"), { recursive: true });
-  cpSync(join(nm, "tesseract.js", "dist", "tesseract.esm.min.js"), join(ocr, "tesseract.esm.min.js"));
-  cpSync(join(nm, "tesseract.js", "dist", "worker.min.js"), join(ocr, "worker.min.js"));
-  // the engine picks the fastest core the phone supports; older WebViews use the plain SIMD one
-  for (const c of ["relaxedsimd-lstm", "simd-lstm"]) cpSync(join(nm, "tesseract.js-core", `tesseract-core-${c}.wasm.js`), join(ocr, "core", `tesseract-core-${c}.wasm.js`));
-  // language files are unzipped here: the app package compresses them anyway, and a plain name loads the same everywhere
-  for (const l of ["eng", "ben"]) writeFileSync(join(ocr, "lang", `${l}.traineddata`), gunzipSync(readFileSync(join(nm, "@tesseract.js-data", l, "4.0.0_best_int", `${l}.traineddata.gz`))));
-}
-
 // Page finder for the scanner: a small neural network that locates the four corners of a page, run offline by ONNX Runtime Web.
 // File names end in .js / .wasm / .ort on purpose: every WebView serves those with the right type.
 {
@@ -55,7 +40,7 @@ for (const dir of ["standard_fonts", "iccs", "wasm"]) {
   cpSync(join(root, "vendor", "docquad", "docquadnet256.ort"), join(dq, "docquad.ort"));
 }
 
-console.log("PDF.js, OCR and page-finder files copied to www/lib");
+console.log("PDF.js and page-finder files copied to www/lib");
 
 // In CI the app's own scripts and styles are minified (about half the size). Local runs leave them readable.
 if (process.env.CI) {

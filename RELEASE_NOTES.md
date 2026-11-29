@@ -1,3 +1,8 @@
+## 1.9.2.5
+- The scanner now saves a plain PDF only. The text-recognition (Aa) and Word options are gone, so tapping the check saves straight away: two pages now save in about a second instead of many seconds per page.
+- Faint print comes out readable. Soft or dim parts of a page (the curved side of a book, the far end of a tilted page) used to wash out to white in the cleaned scan; the cleanup now adjusts to how dark the print is in each area. Clean pages come out exactly as before.
+- The app is smaller, because the text-recognition engine and its English and Bangla language files (about 15 MB) are no longer inside it. Word and Read as text for documents you open in the reader are unchanged.
+
 ## 1.9.2.4
 - Fixed the scanner cutting into pages and straightening them wrongly, most of all on open books and tilted photos. The old finder could place a corner far inside the page. Each side of the outline is now snapped onto the real page edge (a straight-line fit on the strongest edge), so a wrong corner is pulled back to the true one, and a side is never left cutting through the writing if a clear edge sits just outside it.
 - The scan is straightened using the real shape of the page in perspective (a page photographed at an angle no longer comes out stretched or squashed).

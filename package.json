@@ -20,12 +20,8 @@
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.6.2",
     "@capacitor/share": "^8.0.3",
-    "@tesseract.js-data/ben": "^1.0.0",
-    "@tesseract.js-data/eng": "^1.0.0",
     "onnxruntime-web": "1.22.0",
-    "pdfjs-dist": "6.2.108",
-    "tesseract.js": "^7.0.0",
-    "tesseract.js-core": "^7.0.0"
+    "pdfjs-dist": "6.2.108"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.2",

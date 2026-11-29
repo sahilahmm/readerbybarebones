@@ -7,21 +7,10 @@ const LONG = 450; // ms held still on a thumbnail to adjust its corners
 const $ = (id) => document.getElementById(id);
 const MAX_PAGES = 30;
 const SAVE_PX = 1800;
-function shrink(c, px) {
-  const k = px / Math.max(c.width, c.height);
-  if (k >= 1) return c;
-  const o = document.createElement("canvas");
-  o.width = Math.round(c.width * k);
-  o.height = Math.round(c.height * k);
-  const x = o.getContext("2d");
-  x.imageSmoothingQuality = "high";
-  x.drawImage(c, 0, 0, o.width, o.height);
-  return o;
-}
 const TRIM = 0.012; // the auto-crop is pulled in this far (a share of the page's size) from the detected page edge, evenly on every side
 const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)));
 
-export function createScanner({ openBlob, toast, buzz, loadExport, store, setMode, defaultMode, say }) {
+export function createScanner({ openBlob, toast, buzz, store, setMode, defaultMode, say }) {
   const input = $("scanCapture");
   const strip = $("scanThumbs");
   let pages = []; // { canvas, url }
@@ -318,7 +307,7 @@ export function createScanner({ openBlob, toast, buzz, loadExport, store, setMod
   $("eApply").addEventListener("click", applyEdit);
   window.addEventListener("resize", () => editing && drawEdit());
 
-  async function save(kind) {
+  async function save() {
     if (!pages.length || busy) return;
     busy = true;
     buzz("ok");
@@ -331,18 +320,8 @@ export function createScanner({ openBlob, toast, buzz, loadExport, store, setMod
     const d = new Date();
     const pad = (x) => String(x).padStart(2, "0");
     const name = `Scan ${d.getDate()} ${d.toLocaleString("en", { month: "short" })} ${pad(d.getHours())}${pad(d.getMinutes())}`;
-    const ocr = kind === "word" || store("reader.scanOcr") !== "off"; // Word is only text, so it always reads
     try {
-      let ocrMod = null;
-      if (ocr) {
-        try {
-          ocrMod = await import("./ocr.js");
-        } catch {
-          toast("Text recognition isn't available here");
-        }
-      }
       const imgs = [];
-      const texts = ocrMod ? [] : null;
       for (let i = 0; i < n; i++) {
         const p = pages[i];
         await p.ready;
@@ -350,40 +329,16 @@ export function createScanner({ openBlob, toast, buzz, loadExport, store, setMod
         say(`Page ${i + 1} of ${n}…`);
         ring(at(i));
         await frame();
-        let r = null, big = null;
-        if (ocrMod) {
-          big = enhance(warp(src, p.corners, 2600), look());
-          r = await ocrMod.readPage(big);
-          texts.push(r);
-        }
-        if (kind !== "word" || !ocrMod) {
-          // the page already cleaned up for reading is shrunk for the file, rather than warped and cleaned again
-          const cv = big ? shrink(big, SAVE_PX) : enhance(warp(src, p.corners, SAVE_PX), look());
-          const k = r ? cv.width / big.width : 1;
-          imgs.push({ jpeg: await toJpeg(cv, 0.85), w: cv.width, h: cv.height, words: r && r.words.map((w) => ({ t: w.t, x0: w.x0 * k, y0: w.y0 * k, x1: w.x1 * k, y1: w.y1 * k })) });
-        }
+        const cv = enhance(warp(src, p.corners, SAVE_PX), look());
+        imgs.push({ jpeg: await toJpeg(cv, 0.85), w: cv.width, h: cv.height });
         ring(at(i + 1));
       }
-      if (ocrMod) await ocrMod.stopOcr();
       say("Saving…");
       await frame();
-      let blob, filename;
-      if (kind === "word") {
-        const x = await loadExport();
-        blob = texts
-          ? x.buildDocx(
-              texts.map((t) => (t.blocks && t.blocks.length ? t.blocks.map((b) => (b.kind === "p" ? { runs: b.runs } : { h: b.kind === "h1" ? 1 : 2, t: b.text })) : [""])),
-              name
-            )
-          : x.buildImageDocx(imgs, name);
-        filename = `${name}.docx`;
-      } else {
-        blob = makePdf(imgs, name);
-        filename = `${name}.pdf`;
-      }
+      const blob = makePdf(imgs, name);
       ring(null);
       end();
-      await openBlob(blob, filename, `scan|${Date.now()}`);
+      await openBlob(blob, `${name}.pdf`, `scan|${Date.now()}`);
     } catch {
       busy = false;
       ring(null);
@@ -415,24 +370,11 @@ export function createScanner({ openBlob, toast, buzz, loadExport, store, setMod
     input.value = "";
     if (f) take(f);
   });
-  $("sOk").addEventListener("click", () => {
-    buzz("tap");
-    setMode("scansave");
-  });
+  $("sOk").addEventListener("click", () => save());
   $("sX").addEventListener("click", () => {
     buzz("warn");
     end();
   });
-  const ocrBtn = $("sOcr");
-  ocrBtn.setAttribute("aria-checked", String(store("reader.scanOcr") !== "off"));
-  ocrBtn.addEventListener("click", () => {
-    const on = ocrBtn.getAttribute("aria-checked") !== "true";
-    ocrBtn.setAttribute("aria-checked", String(on));
-    store("reader.scanOcr", on ? "on" : "off");
-    buzz("select");
-  });
-  $("sPdf").addEventListener("click", () => save("pdf"));
-  $("sWord").addEventListener("click", () => save("word"));
 
   /* ----- keep the work safe: if the phone closes the app while the camera is open, the pages come back ----- */
   const DB = () =>
