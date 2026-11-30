@@ -1,3 +1,9 @@
+## 1.9.2.6
+- Open books: when the photo shows both pages of a spread, the scanner now finds the fold down the middle and keeps the one page that is whole in the picture (the other is usually cut off by the edge), instead of outlining both pages plus the table. It also works when the book was photographed sideways. A normal single page is never split.
+- Scanning keeps up with you: while you take the next photo, the finished full-size page is already being prepared in the background, so pressing the check now saves almost at once (two pages went from about 1.2 s to 0.4 s).
+- Pages you adjust are re-prepared in the background too.
+- Not in this release: bending a curved or crumpled page flat. The outline still follows the page with straight sides, so a strongly wavy edge can still need a nudge of the corners (hold the page to adjust).
+
 ## 1.9.2.5
 - The scanner now saves a plain PDF only. The text-recognition (Aa) and Word options are gone, so tapping the check saves straight away: two pages now save in about a second instead of many seconds per page.
 - Faint print comes out readable. Soft or dim parts of a page (the curved side of a book, the far end of a tilted page) used to wash out to white in the cleaned scan; the cleanup now adjusts to how dark the print is in each area. Clean pages come out exactly as before.

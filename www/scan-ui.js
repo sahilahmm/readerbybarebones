@@ -17,6 +17,7 @@ export function createScanner({ openBlob, toast, buzz, store, setMode, defaultMo
   let active = false;
   let busy = false;
   let queue = Promise.resolve(); // photos are looked at one after another, in the background
+  let bakeQ = Promise.resolve(); // then each page is finished at full size while the person adds the next photo
 
   const look = () => store("reader.scanLook") || "doc";
 
@@ -164,6 +165,25 @@ export function createScanner({ openBlob, toast, buzz, store, setMode, defaultMo
     return c;
   }
 
+  // the full-size page, ready before Save is pressed: Save then only has to put the pages in a file
+  function bake(p) {
+    const stamp = (p.stamp = (p.stamp || 0) + 1);
+    p.baked = null;
+    bakeQ = bakeQ.then(async () => {
+      await p.ready;
+      if (!pages.includes(p) || p.stamp !== stamp || !p.corners) return;
+      await frame();
+      try {
+        const lk = look();
+        const cv = enhance(warp(await decode(p.src), p.corners, SAVE_PX), lk);
+        const b = { jpeg: await toJpeg(cv, 0.85), w: cv.width, h: cv.height, lk };
+        if (p.stamp === stamp) p.baked = b;
+      } catch {
+        /* Save will do this page itself */
+      }
+    });
+  }
+
   // find the page edges in the background, one photo at a time, then swap the small picture in place
   function locate(p, src) {
     p.ready = queue = queue.then(async () => {
@@ -188,6 +208,7 @@ export function createScanner({ openBlob, toast, buzz, store, setMode, defaultMo
         if (!sure && !editing && !busy) toast("Hold the page to check its corners");
       }
       draft();
+      bake(p);
     });
   }
 
@@ -298,6 +319,7 @@ export function createScanner({ openBlob, toast, buzz, store, setMode, defaultMo
     p.unsure = false;
     await render(p);
     draft();
+    bake(p);
     busy = false;
     buzz("ok");
     paint();
@@ -325,11 +347,18 @@ export function createScanner({ openBlob, toast, buzz, store, setMode, defaultMo
       for (let i = 0; i < n; i++) {
         const p = pages[i];
         await p.ready;
+        const lk = look();
+        await bakeQ; // pages are normally finished already; this only waits for the last one
+        if (p.baked && p.baked.lk === lk) {
+          imgs.push({ jpeg: p.baked.jpeg, w: p.baked.w, h: p.baked.h });
+          ring(at(i + 1));
+          continue;
+        }
         const src = await decode(p.src);
         say(`Page ${i + 1} of ${n}…`);
         ring(at(i));
         await frame();
-        const cv = enhance(warp(src, p.corners, SAVE_PX), look());
+        const cv = enhance(warp(src, p.corners, SAVE_PX), lk);
         imgs.push({ jpeg: await toJpeg(cv, 0.85), w: cv.width, h: cv.height });
         ring(at(i + 1));
       }
@@ -413,8 +442,9 @@ export function createScanner({ openBlob, toast, buzz, store, setMode, defaultMo
       for (const x of d.pages) {
         const p = { src: x.src, corners: x.corners, url: "", ready: Promise.resolve(), unsure: x.unsure };
         await render(p);
-        if (!p.corners) locate(p, null);
         pages.push(p);
+        if (!p.corners) locate(p, null);
+        else bake(p);
       }
       paint();
       toast("Your scan was restored");

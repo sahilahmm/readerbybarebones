@@ -1,6 +1,8 @@
 // Page finder: a small neural network (DocQuadNet, Apache-2.0) that points at the four corners of a page.
 // It runs offline in the WebView. If it can't load, the plain image methods in scan.js carry on alone.
 import { detectCorners, refineQuad } from "./scan.js";
+import { pickPage } from "./spread.js";
+import { pageAspect } from "./geom.js";
 
 const S = 256; // the network looks at a 256 x 256 picture
 let loading = null;
@@ -118,10 +120,36 @@ export async function findPage(src, dbg) {
     if (dbg) (dbg.steps ||= []).push({ tag, conf, ms: Math.round(performance.now() - t0), support: r && +r.support.toFixed(2), weakest: r && +r.weakest.toFixed(2), sure: !!(c && c.sure) });
     return c;
   };
+  // An open book: the outline often takes in both pages. Find the fold and keep the one page that is whole.
+  const spread = (quad) => {
+    try {
+      const sw = src.videoWidth || src.naturalWidth || src.width, sh = src.videoHeight || src.naturalHeight || src.height;
+      const asp = pageAspect(quad.map(([x, y]) => [x * sw, y * sh]), sw, sh);
+      if (!asp || asp < 0.55 || asp > 2.4) return null;
+      // wide outline: the fold stands upright. tall outline: the book was shot sideways, so look for it across.
+      if (asp >= 1.05) return pickPage(src, quad);
+      if (asp > 0.95) return null;
+      const r = pickPage(src, [quad[1], quad[2], quad[3], quad[0]]);
+      return r && { ...r, quad: [r.quad[3], r.quad[0], r.quad[1], r.quad[2]] };
+    } catch {
+      return null;
+    }
+  };
   const done = () => {
     const best = cands.reduce((a, c) => (!a || c.score > a.score ? c : a), null);
-    const out = best ? best.quad : [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]];
-    out.sure = !!best && best.sure;
+    let out = best ? best.quad : [[0.05, 0.05], [0.95, 0.05], [0.95, 0.95], [0.05, 0.95]];
+    let sure = !!best && best.sure;
+    if (best) {
+      const pg = spread(out);
+      if (pg) {
+        const r = refineQuad(src, pg.quad);
+        if (r && okShape(r.quad)) out = r.quad;
+        else out = pg.quad;
+        sure = pg.strong || (r ? isSure(r) : false) || sure;
+        if (dbg) dbg.spread = true;
+      }
+    }
+    out.sure = sure;
     if (dbg) dbg.ms = Math.round(performance.now() - t0);
     return out;
   };
