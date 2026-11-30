@@ -97,7 +97,7 @@ const isSure = (r) => r.support >= 0.75 && r.weakest >= 0.8;
 // Plan: the quick image method first; its outline is snapped onto the real page edges and checked by how strong those
 // edges are. Only when that is not convincing does the network (a few tilted tries at most) give other outlines to
 // snap and compare. `dbg`, when given, collects what was tried.
-export async function findPage(src, dbg) {
+export async function findPage(src, dbg, pause) {
   const cands = [];
   const t0 = performance.now();
   const add = (quad, tag, conf = 0) => {
@@ -167,6 +167,7 @@ export async function findPage(src, dbg) {
   }
   for (const deg of [0, 25, -25, 45, -45]) {
     if (deg) await new Promise((r) => setTimeout(r, 16)); // let the screen breathe between tries
+    if (pause) await pause(); // and let a photo that has just arrived be shown first
     let r;
     try {
       r = await pass(m, src, deg);

@@ -1,3 +1,9 @@
+## 1.9.2.7
+- A photo now shows up the moment it arrives: an empty soft tile appears in the pill at once, and the picture fills it in as soon as it is opened. Before, the pill stayed blank for 2-3 seconds after the camera closed, and a second photo could sit invisible while the first was still being worked on.
+- Big photos open faster: they are shrunk while being opened instead of opened at full size first.
+- The background work (finding the page, preparing the final page) now waits whenever a new photo is arriving, so the screen always answers first. With the phone made 5x slower in testing, a photo's picture appears in about 1 second even while another page is being processed (it was about 4 seconds).
+- Removing a photo while it is still opening, or a photo that cannot be read, now clears its tile cleanly.
+
 ## 1.9.2.6
 - Open books: when the photo shows both pages of a spread, the scanner now finds the fold down the middle and keeps the one page that is whole in the picture (the other is usually cut off by the edge), instead of outlining both pages plus the table. It also works when the book was photographed sideways. A normal single page is never split.
 - Scanning keeps up with you: while you take the next photo, the finished full-size page is already being prepared in the background, so pressing the check now saves almost at once (two pages went from about 1.2 s to 0.4 s).
